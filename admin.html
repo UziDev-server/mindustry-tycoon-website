@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Mindustry Tycoon</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 p-6">
+    <div class="max-w-2xl mx-auto bg-gray-900 p-6 rounded-lg shadow">
+        <h1 class="text-2xl font-bold mb-6">Admin Panel</h1>
+        
+        <div id="auth-section" class="mb-6">
+            <input type="email" id="email" placeholder="Email" class="w-full p-2 mb-2 bg-gray-800 rounded border border-gray-700">
+            <input type="password" id="password" placeholder="Password" class="w-full p-2 mb-4 bg-gray-800 rounded border border-gray-700">
+            <button onclick="login()" class="w-full bg-blue-600 hover:bg-blue-500 p-2 rounded font-semibold">Login Admin</button>
+        </div>
+
+        <div id="admin-controls" class="hidden">
+            <p class="text-green-400 mb-4">Login Berhasil as Admin</p>
+            <button onclick="forceWipe()" class="w-full bg-red-600 hover:bg-red-500 p-2 rounded font-semibold">Force Wipe Sekarang</button>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://cgzyhoamkfjetmfawebz.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_7ZJ-cOKYLO7bY4D6FPbUnA_4ws7YaVs;
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            
+            if (error) {
+                alert('Login gagal: ' + error.message);
+                return;
+            }
+            checkAdmin();
+        }
+
+        async function checkAdmin() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) return;
+
+            const { data, error } = await supabaseClient
+                .from('admins')
+                .select('*')
+                .eq('user_id', user.id)
+                .single();
+
+            if (data) {
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('admin-controls').classList.remove('hidden');
+            } else {
+                alert('Anda bukan admin!');
+                await supabaseClient.auth.signOut();
+            }
+        }
+
+        async function forceWipe() {
+            if (!confirm('Yakin ingin melakukan wipe paksa?')) return;
+            alert('Perintah wipe dikirim (implementasi backend plugin hook via webhook/supabase)');
+        }
+
+        checkAdmin();
+    </script>
+</body>
+</html>
